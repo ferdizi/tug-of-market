@@ -320,7 +320,7 @@ function settleRound() {
     : `<li class="feed__empty">No active pullers on the winning side.</li>`;
   els.settleChainNote.textContent = mode === "demo"
     ? "Demo settle: pot split computed locally, leaderboard saved in your browser. On-chain, this same split is computed by the program and committed to Solana devnet."
-    : "On-chain settle is stubbed in js/chain.js until the Anchor program IDL exists.";
+    : "On-chain settle is run by the game authority crank, then state commits back to Solana devnet.";
   els.overlay.hidden = false;
 
   if (youWon) { launchConfetti(state.winner); winSound(); } else loseSound();
@@ -477,7 +477,7 @@ async function handleTap() {
   if (state.phase !== "running") return;
   if (mode === "chain") {
     try {
-      await chain.tap(); // STUB until IDL exists — throws ChainStubError
+      await chain.tap(); // zero-fee tap on the Ephemeral Rollup, burner-signed
     } catch (err) {
       showBanner(`⛓️ ${escapeHtml(err.message)}`, "error");
     }
@@ -500,12 +500,12 @@ async function handleStart() {
       return;
     }
     try {
-      await chain.joinRound(mySide); // STUB until IDL exists
+      await chain.joinRound(mySide); // records side, checks a round is live on the ER
       startRound();
     } catch (err) {
       showBanner(
-        `⛓️ <strong>Wallet connected, program not wired yet.</strong> ${escapeHtml(err.message)} ` +
-        `Your devnet balance read above is real; taps will run on the Ephemeral Rollup once the program lands.`,
+        `⛓️ <strong>Could not join the on-chain round.</strong> ${escapeHtml(err.message)} ` +
+        `Demo mode is fully playable right now, no wallet needed.`,
         "error"
       );
     }
@@ -524,7 +524,7 @@ function setMode(next) {
   els.leaderboardSub.textContent = next === "demo" ? "demo · saved locally" : "commits to devnet at settle";
   els.modeNote.innerHTML = next === "demo"
     ? `Demo mode: you + a bot opponent + a simulated crowd. No wallet, no chain — fully playable. Press <kbd>Space</kbd> to tap.`
-    : `On-chain mode: Phantom connect + devnet balance are real. Join/tap/settle call the stubs in <code>js/chain.js</code> until the Anchor program IDL exists — then taps run zero-fee on the MagicBlock Ephemeral Rollup.`;
+    : `On-chain mode: program live on Solana devnet, taps run zero-fee on the MagicBlock Ephemeral Rollup (devnet-as), signed by a browser burner keypair. Rounds are started by the game authority crank.`;
   if (next === "chain" && !chain.hasWallet()) {
     showBanner(
       `👻 <strong>No Phantom wallet detected.</strong> Install it from <a href="https://phantom.app" target="_blank" rel="noopener">phantom.app</a>, ` +
@@ -533,7 +533,7 @@ function setMode(next) {
       "error"
     );
   } else if (next === "chain") {
-    showBanner("⛓️ On-chain mode: connect Phantom on <strong>Devnet</strong>. Program calls are stubbed until the IDL lands (see <code>js/chain.js</code>).");
+    showBanner("⛓️ On-chain mode: connect Phantom on <strong>Devnet</strong>, pick a side, and tap on the Ephemeral Rollup. If no round is live, Demo mode plays instantly.");
   } else {
     hideBanner();
   }
@@ -584,14 +584,14 @@ async function handleWallet() {
 
 /* ---------------- game-state polling ----------------
  * Demo: poll the local engine. Chain: poll the ER via chain.fetchGameState()
- * (stub for now — errors are swallowed here because handleStart already
- * surfaces the stub message; polling must not spam banners). */
+ * (errors are swallowed here because handleStart already surfaces them;
+ * polling must not spam banners). */
 async function pollGameState() {
   if (mode === "chain" && state.phase === "running") {
     try {
       const remote = await chain.fetchGameState();
       Object.assign(state, remote);
-    } catch { /* stub — local state stays authoritative until wired */ }
+    } catch { /* ER read failed — keep local state until the next poll */ }
   }
   if (state.phase === "running" && Date.now() >= state.endsAt) settleRound();
   render();

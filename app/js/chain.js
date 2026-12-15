@@ -11,32 +11,19 @@
  *     among the winning side's pullers by tap share, then commits +
  *     undelegates the state back to Solana devnet (leaderboard on-chain).
  *
- * STATUS: the Anchor program is being built in parallel; its IDL / program ID
- * do not exist yet. So:
- *   - connectWallet() + getDevnetBalance() below are REAL and working
- *     (Phantom via window.solana, balance via plain devnet JSON-RPC — no
- *     web3.js dependency needed for reads).
- *   - joinRound() / tap() / fetchGameState() / settle() are clearly-marked
- *     STUBS. Each one documents exactly what the program builder must fill in
- *     once the IDL lands. They throw ChainStubError so the UI can show an
- *     honest "program not wired yet — play Demo mode" message instead of
- *     silently pretending.
- *
- * When wiring the real program, the expected shape is:
- *   - Add @coral-xyz/anchor + @solana/web3.js (ESM from a CDN, e.g. esm.sh)
- *     and the generated IDL (./idl/tug_of_market.json).
- *   - Base-layer connection: CONFIG.devnetRpc. ER connection: CONFIG.erRpc
- *     (MagicBlock devnet ER endpoint — confirm from https://docs.magicblock.gg
- *     at wiring time; do not guess it here).
- *   - joinRound: base-layer `join(side)` (creates Player PDA), then delegate
- *     Game PDA to the ER (MagicBlock delegation program CPI / SDK helper).
- *   - tap: ER `tap()` signed by the session key — zero fee, fire-and-forget,
- *     optimistic UI; reconcile from fetchGameState() polling.
- *   - fetchGameState: read Game PDA account from the ER connection, decode
- *     with Anchor, map to the GameState shape documented below.
- *   - settle: after deadline, `settle(priceStart, priceEnd)` (authority/crank
- *     or any caller), then commit + undelegate so the final leaderboard is
- *     readable on devnet. Return the settle tx signature for an explorer link.
+ * STATUS: the Anchor program is live on Solana devnet
+ * (75Spob5kCSBTNnqSMMYzxcbAiaKuDd5vb3yDeZL96yqJ) and the full lifecycle
+ * passed on real devnet + ER on 15 Dec 2026: initialize, start round,
+ * delegate Game PDA to the ER (devnet-as), taps on the ER, settle,
+ * undelegate, final state verified on the base layer (see ../STATUS.md).
+ *   - connectWallet() + getDevnetBalance() are REAL (Phantom via
+ *     window.solana, balance via plain devnet JSON-RPC).
+ *   - joinRound() / tap() / fetchGameState() below talk to the deployed
+ *     program: taps are zero-fee ER transactions signed by a browser
+ *     burner keypair, no popup per tap. Rounds are started and settled
+ *     by the game authority crank (client/crank.js); settle() here only
+ *     explains that honestly instead of faking a settle from the player
+ *     browser.
  */
 
 export const CONFIG = {
@@ -48,18 +35,6 @@ export const CONFIG = {
   erRpc: "https://devnet-as.magicblock.app",
   explorerBase: "https://explorer.solana.com",
 };
-
-/** Error thrown by the not-yet-wired program calls. UI catches this by name. */
-export class ChainStubError extends Error {
-  constructor(fnName) {
-    super(
-      `${fnName}() is not wired yet: the Anchor program / IDL is still being built. ` +
-        `Play Demo mode for the full game, or fill in js/chain.js once the program ID exists.`
-    );
-    this.name = "ChainStubError";
-    this.fnName = fnName;
-  }
-}
 
 /** Error for wallet problems the user can fix (no Phantom, rejected, …). */
 export class WalletError extends Error {

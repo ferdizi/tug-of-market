@@ -11,7 +11,7 @@
  *
  * Note for settle honesty: in demo mode the winner is decided by whatever
  * price this module reports at start vs end. On-chain, the program builder
- * decides the authoritative price source (see chain.js settle stub).
+ * decides the authoritative price source (see chain.js settle).
  */
 
 const BINANCE_URL = "https://api.binance.com/api/v3/ticker/price?symbol=SOLUSDT";
