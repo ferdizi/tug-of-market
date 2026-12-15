@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tug of Market — LONG vs SHORT | MagicBlock Ephemeral Rollup</title>
+<meta name="description" content="A 2-minute tug of war for the market. Tap to pull the rope on a MagicBlock Ephemeral Rollup — zero-fee, instant. SOL price direction decides the winner; the pot splits among active pullers." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%A2%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+<div class="bg-glow bg-glow--long" aria-hidden="true"></div>
+<div class="bg-glow bg-glow--short" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand__mark" aria-hidden="true"><span class="brand__arrow brand__arrow--l">◀</span><span class="brand__knot"></span><span class="brand__arrow brand__arrow--r">▶</span></div>
+    <div>
+      <h1 class="brand__name">TUG <span>OF</span> MARKET</h1>
+      <p class="brand__tag">Pull the rope. The market decides.</p>
+    </div>
+  </div>
+  <div class="topbar__badges">
+    <span class="pill pill--er" title="Taps run on a MagicBlock Ephemeral Rollup: zero-fee, ~10ms blocks">⚡ MagicBlock ER · zero-fee taps</span>
+    <span class="pill">Solana devnet</span>
+    <span class="pill pill--live" id="priceSourcePill">SOL price: …</span>
+  </div>
+  <div class="topbar__actions">
+    <div class="mode-toggle" role="tablist" aria-label="Game mode">
+      <button id="modeDemo" class="mode-toggle__btn is-active" role="tab" aria-selected="true">🎮 Demo</button>
+      <button id="modeChain" class="mode-toggle__btn" role="tab" aria-selected="false">⛓️ On-chain</button>
+    </div>
+    <button id="walletBtn" class="btn btn--wallet">Connect Phantom</button>
+  </div>
+</header>
+
+<div id="walletBanner" class="banner" hidden></div>
+
+<main class="layout">
+  <!-- ============ ARENA ============ -->
+  <section class="arena card" id="arena">
+    <div class="scoreboard">
+      <div class="score score--long">
+        <div class="score__label">▲ LONG <span class="score__sub">SOL goes up</span></div>
+        <div class="score__value" id="scoreLong">0</div>
+        <div class="score__taps"><span id="tapsLong">0</span> taps</div>
+      </div>
+      <div class="scoreboard__center">
+        <div class="pot">
+          <div class="pot__label">🏆 POT</div>
+          <div class="pot__value"><span id="potValue">0</span><span class="pot__unit">pts</span></div>
+        </div>
+        <div class="clock" id="clock">2:00</div>
+        <div class="clock__label" id="roundLabel">Round not started</div>
+        <div class="price-strip">
+          <span>SOL</span>
+          <strong id="priceNow">$—</strong>
+          <span id="priceDelta" class="price-delta">—</span>
+        </div>
+        <div class="price-strip price-strip--small">
+          <span>start</span><span id="priceStart">$—</span>
+          <span>·</span><span>end</span><span id="priceEnd">$—</span>
+        </div>
+      </div>
+      <div class="score score--short">
+        <div class="score__label">▼ SHORT <span class="score__sub">SOL goes down</span></div>
+        <div class="score__value" id="scoreShort">0</div>
+        <div class="score__taps"><span id="tapsShort">0</span> taps</div>
+      </div>
+    </div>
+
+    <!-- Rope stage -->
+    <div class="stage" id="stage">
+      <div class="stage__zone stage__zone--long"><span>LONG<br />ZONE</span></div>
+      <div class="stage__zone stage__zone--short"><span>SHORT<br />ZONE</span></div>
+      <div class="stage__centerline" aria-hidden="true"></div>
+
+      <div class="team team--long" id="teamLong" aria-hidden="true">
+        <div class="puller puller--1"><div class="puller__head">🟢</div><div class="puller__body"></div><div class="puller__name">YOU?</div></div>
+        <div class="puller puller--2"><div class="puller__head">🦊</div><div class="puller__body"></div><div class="puller__name">degen.sol</div></div>
+        <div class="puller puller--3"><div class="puller__head">🐸</div><div class="puller__body"></div><div class="puller__name">froggy</div></div>
+      </div>
+
+      <div class="rope-wrap" id="ropeWrap">
+        <div class="rope" id="rope">
+          <div class="rope__flag" id="ropeFlag"><span id="ropeFlagIcon">⚑</span></div>
+        </div>
+        <div class="rope__shadow"></div>
+      </div>
+
+      <div class="team team--short" id="teamShort" aria-hidden="true">
+        <div class="puller puller--1"><div class="puller__head">🔴</div><div class="puller__body"></div><div class="puller__name">bear.sol</div></div>
+        <div class="puller puller--2"><div class="puller__head">🐻</div><div class="puller__body"></div><div class="puller__name">shorty</div></div>
+        <div class="puller puller--3"><div class="puller__head">🦉</div><div class="puller__body"></div><div class="puller__name">owltrades</div></div>
+      </div>
+
+      <div class="stage__ground" aria-hidden="true"></div>
+      <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+      <div class="stage__verdict" id="stageVerdict" hidden></div>
+    </div>
+
+    <div class="tension">
+      <span class="tension__label tension__label--long">◀ LONG pulling</span>
+      <div class="tension__track">
+        <div class="tension__fill tension__fill--long" id="tensionLong"></div>
+        <div class="tension__fill tension__fill--short" id="tensionShort"></div>
+        <div class="tension__needle" id="tensionNeedle"></div>
+      </div>
+      <span class="tension__label tension__label--short">SHORT pulling ▶</span>
+    </div>
+    <p class="arena__hint">The rope shows <strong>effort</strong>. At 0:00 the <strong>SOL price direction</strong> is the verdict — that side splits the pot by tap share.</p>
+  </section>
+
+  <!-- ============ CONTROLS ============ -->
+  <section class="controls card">
+    <h2 class="controls__title">1 · Pick your side</h2>
+    <div class="side-picker">
+      <button id="pickLong" class="side-card side-card--long is-picked" aria-pressed="true">
+        <span class="side-card__icon">▲</span>
+        <span class="side-card__name">LONG</span>
+        <span class="side-card__desc">SOL ends higher<br />than it started</span>
+        <span class="side-card__check">✓ YOUR SIDE</span>
+      </button>
+      <button id="pickShort" class="side-card side-card--short" aria-pressed="false">
+        <span class="side-card__icon">▼</span>
+        <span class="side-card__name">SHORT</span>
+        <span class="side-card__desc">SOL ends lower<br />than it started</span>
+        <span class="side-card__check">✓ YOUR SIDE</span>
+      </button>
+    </div>
+
+    <h2 class="controls__title">2 · Pull!</h2>
+    <div class="tap-zone">
+      <button id="tapBtn" class="tap-btn" disabled>
+        <span class="tap-btn__main">TAP!</span>
+        <span class="tap-btn__sub" id="tapBtnSub">start a round first</span>
+      </button>
+      <div class="tap-stats">
+        <div class="tap-stat"><span class="tap-stat__label">Your taps</span><strong id="yourTaps">0</strong></div>
+        <div class="tap-stat"><span class="tap-stat__label">Combo</span><strong id="combo">×1</strong></div>
+        <div class="tap-stat"><span class="tap-stat__label">Your share if you win</span><strong id="yourShare">—</strong></div>
+        <div class="tap-stat"><span class="tap-stat__label">Wallet</span><strong id="walletInfo" class="mono">demo wallet</strong></div>
+      </div>
+    </div>
+
+    <div class="round-controls">
+      <label class="duration">
+        Round length
+        <select id="durationSelect">
+          <option value="120" selected>2:00 — real round</option>
+          <option value="30">0:30 — quick demo</option>
+          <option value="10">0:10 — lightning test</option>
+        </select>
+      </label>
+      <button id="startBtn" class="btn btn--primary">▶ Start round</button>
+      <button id="resetBtn" class="btn btn--ghost">Reset</button>
+      <button id="soundBtn" class="btn btn--ghost" aria-pressed="true" title="Toggle tap sounds">🔊</button>
+    </div>
+    <p class="controls__note" id="modeNote">Demo mode: you + a bot opponent + a simulated crowd. No wallet, no chain — fully playable. Press <kbd>Space</kbd> to tap.</p>
+  </section>
+
+  <!-- ============ FEED + LEADERBOARD ============ -->
+  <aside class="side-panels">
+    <section class="card panel">
+      <h2 class="panel__title"><span class="live-dot"></span> Live tap feed</h2>
+      <ul class="feed" id="feed">
+        <li class="feed__empty">No taps yet. Start a round and pull!</li>
+      </ul>
+    </section>
+    <section class="card panel">
+      <h2 class="panel__title">🏅 Leaderboard <span class="panel__sub" id="leaderboardSub">demo · saved locally</span></h2>
+      <ol class="leaderboard" id="leaderboard"></ol>
+      <p class="panel__foot">On-chain mode: leaderboard commits to Solana devnet at settle (see <code>js/chain.js</code>).</p>
+    </section>
+    <section class="card panel panel--how">
+      <h2 class="panel__title">How it works</h2>
+      <ol class="how">
+        <li><strong>Pick LONG or SHORT</strong> on SOL's next 2 minutes.</li>
+        <li><strong>Tap to pull.</strong> Every tap drags the rope and drops <strong>10 pts</strong> into the pot. Fast tapping builds a combo up to ×3.</li>
+        <li>Taps run on a <strong>MagicBlock Ephemeral Rollup</strong> — zero-fee, instant, no wallet popup per tap. That's the whole point: a normal chain can't do this.</li>
+        <li>At 0:00, <strong>SOL's direction wins</strong>. The pot splits among that side's pullers by tap share. Leaderboard commits back to Solana.</li>
+      </ol>
+    </section>
+  </aside>
+</main>
+
+<footer class="footer">
+  <span>Tug of Market · Solana Blitz v11 (MagicBlock) · “Play the Market: Entertainment Finance”</span>
+  <span class="footer__sep">·</span>
+  <span>Devnet / demo points only — no real funds.</span>
+</footer>
+
+<!-- ============ SETTLE OVERLAY ============ -->
+<div class="overlay" id="settleOverlay" hidden>
+  <div class="settle card" role="dialog" aria-modal="true" aria-labelledby="settleTitle">
+    <div class="settle__emoji" id="settleEmoji">🏆</div>
+    <h2 class="settle__title" id="settleTitle">LONG wins!</h2>
+    <p class="settle__sub" id="settleSub">SOL rose over the round.</p>
+    <div class="settle__grid">
+      <div class="settle__stat"><span>SOL start</span><strong id="settleStart">—</strong></div>
+      <div class="settle__stat"><span>SOL end</span><strong id="settleEnd">—</strong></div>
+      <div class="settle__stat"><span>Move</span><strong id="settleMove">—</strong></div>
+      <div class="settle__stat"><span>Pot</span><strong id="settlePot">—</strong></div>
+      <div class="settle__stat"><span>Rope ended</span><strong id="settleRope">—</strong></div>
+      <div class="settle__stat"><span>Your result</span><strong id="settleYou">—</strong></div>
+    </div>
+    <h3 class="settle__split-title">Pot split — winning pullers by tap share</h3>
+    <ol class="settle__split" id="settleSplit"></ol>
+    <p class="settle__chain" id="settleChainNote"></p>
+    <div class="settle__actions">
+      <button id="settleAgain" class="btn btn--primary">▶ Play another round</button>
+      <button id="settleClose" class="btn btn--ghost">Close</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

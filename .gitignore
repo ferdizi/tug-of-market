@@ -1,0 +1,12 @@
+# Secrets — never commit keypairs or env files
+keys/
+*.json.keypair
+deploy.json
+program.json
+.env
+.env.*
+
+# Build output / dependencies
+target/
+node_modules/
+*.log
